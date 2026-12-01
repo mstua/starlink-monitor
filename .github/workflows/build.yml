@@ -74,7 +74,7 @@ jobs:
 
   release:
     name: Публікація релізу
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name != 'pull_request'
     needs: [windows, macos]
     runs-on: ubuntu-latest
     steps:
@@ -84,4 +84,16 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          name: Starlink Monitor ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('1.0.{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            **Завантаження:**
+            - `Starlink-Monitor-macOS-Intel.dmg` — iMac / Mac з процесором Intel
+            - `Starlink-Monitor-macOS-AppleSilicon.dmg` — Mac з чипом M1–M4
+            - `Starlink-Monitor-Windows.exe` — Windows 10/11
+
+            Перший запуск на Mac: права кнопка на застосунку → **Відкрити**.
+            На Windows: SmartScreen → **Докладніше → Виконати однаково**.
           files: out/*
