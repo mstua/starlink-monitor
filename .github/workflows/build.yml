@@ -1,0 +1,87 @@
+name: Збірка Starlink Monitor
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Встановлення залежностей
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pillow
+      - name: Збірка
+        run: pyinstaller starlink.spec --noconfirm
+      - name: Перевірка збірки
+        shell: pwsh
+        run: |
+          $p = Start-Process "dist\Starlink Monitor.exe" -ArgumentList "--selftest" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Write-Error "Самоперевірка не пройшла"; exit 1 }
+          Move-Item "dist\Starlink Monitor.exe" "Starlink-Monitor-Windows.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Starlink-Monitor-Windows
+          path: Starlink-Monitor-Windows.exe
+
+  macos:
+    name: macOS ${{ matrix.arch }} (.dmg)
+    strategy:
+      matrix:
+        include:
+          - runner: macos-15-intel   # Intel (iMac, MacBook до 2020)
+            arch: Intel
+          - runner: macos-15         # Apple Silicon (M1–M4)
+            arch: AppleSilicon
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Встановлення залежностей
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller pillow
+      - name: Збірка
+        run: pyinstaller starlink.spec --noconfirm
+      - name: Підпис (ad-hoc) і перевірка
+        run: |
+          codesign --force --deep --sign - "dist/Starlink Monitor.app"
+          "dist/Starlink Monitor.app/Contents/MacOS/Starlink Monitor" --selftest
+      - name: Створення DMG
+        run: |
+          mkdir -p dmg
+          cp -R "dist/Starlink Monitor.app" dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "Starlink Monitor" -srcfolder dmg -ov -format UDZO \
+            "Starlink-Monitor-macOS-${{ matrix.arch }}.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Starlink-Monitor-macOS-${{ matrix.arch }}
+          path: Starlink-Monitor-macOS-${{ matrix.arch }}.dmg
+
+  release:
+    name: Публікація релізу
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
