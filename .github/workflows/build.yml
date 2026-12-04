@@ -8,11 +8,17 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   windows:
     name: Windows (.exe)
     runs-on: windows-latest
+    timeout-minutes: 180
+    env:
+      # Підпис через SignPath вмикається сам, щойно в репозиторії з'являться
+      # секрет SIGNPATH_API_TOKEN і змінна SIGNPATH_ORGANIZATION_ID.
+      SIGN: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -34,6 +40,33 @@ jobs:
         run: |
           $p = Start-Process "dist\Starlink Monitor\Starlink Monitor.exe" -ArgumentList "--selftest" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Write-Error "Самоперевірка не пройшла"; exit 1 }
+
+      # ---------- підпис програми (SignPath) ----------
+      - name: Непідписана програма → SignPath
+        if: env.SIGN == 'true'
+        id: unsigned-app
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-app
+          path: dist/Starlink Monitor/Starlink Monitor.exe
+      - name: Підпис програми
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: starlink-monitor
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: app
+          github-artifact-id: ${{ steps.unsigned-app.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: signed-app
+      - name: Заміна на підписаний файл
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: Copy-Item "signed-app\Starlink Monitor.exe" "dist\Starlink Monitor\Starlink Monitor.exe" -Force
+
       - name: Інсталятор
         shell: pwsh
         run: |
@@ -41,7 +74,42 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
           & $iscc installer.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Compress-Archive -Path "dist\Starlink Monitor" -DestinationPath "Starlink-Monitor-Windows-Portable.zip"
+
+      # ---------- підпис інсталятора (SignPath) ----------
+      - name: Непідписаний інсталятор → SignPath
+        if: env.SIGN == 'true'
+        id: unsigned-installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-installer
+          path: Starlink-Monitor-Windows-Setup.exe
+      - name: Підпис інсталятора
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: starlink-monitor
+          signing-policy-slug: release-signing
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 7200
+          output-artifact-directory: signed-installer
+      - name: Перевірка підписів
+        if: env.SIGN == 'true'
+        shell: pwsh
+        run: |
+          Copy-Item "signed-installer\Starlink-Monitor-Windows-Setup.exe" . -Force
+          foreach ($f in "dist\Starlink Monitor\Starlink Monitor.exe", "Starlink-Monitor-Windows-Setup.exe") {
+            $s = Get-AuthenticodeSignature $f
+            Write-Host "$f : $($s.Status) — $($s.SignerCertificate.Subject)"
+            if ($s.Status -ne "Valid") { Write-Error "Підпис недійсний: $f"; exit 1 }
+          }
+
+      - name: Портативна версія
+        shell: pwsh
+        run: Compress-Archive -Path "dist\Starlink Monitor" -DestinationPath "Starlink-Monitor-Windows-Portable.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: Starlink-Monitor-Windows
@@ -111,4 +179,6 @@ jobs:
 
             Перший запуск на Mac: права кнопка на застосунку → **Відкрити**.
             На Windows: SmartScreen → **Докладніше → Виконати однаково**.
+
+            [Code signing policy](https://github.com/mstua/starlink-monitor/blob/main/CODE_SIGNING.md) · Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
           files: out/*

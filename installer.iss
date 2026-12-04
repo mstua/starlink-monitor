@@ -25,6 +25,10 @@ SolidCompression=yes
 WizardStyle=modern
 VersionInfoVersion={#AppVersion}
 VersionInfoDescription=Інсталятор {#AppName}
+VersionInfoProductName={#AppName}
+VersionInfoProductVersion={#AppVersion}
+VersionInfoProductTextVersion={#AppVersion}
+VersionInfoCompany=mstua
 
 [Languages]
 Name: "uk"; MessagesFile: "compiler:Languages\Ukrainian.isl"
