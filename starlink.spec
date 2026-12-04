@@ -42,5 +42,9 @@ if MAC:
         },
     )
 else:
-    exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="Starlink Monitor",
-              console=False, icon="assets/icon.png", upx=False)
+    # Збірка в теку (onedir), а не один самророзпаковуваний .exe:
+    # антивіруси значно рідше помилково блокують такий варіант.
+    exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Starlink Monitor",
+              console=False, icon="assets/icon.ico", upx=False,
+              version="version_info.txt")
+    coll = COLLECT(exe, a.binaries, a.datas, name="Starlink Monitor", upx=False)

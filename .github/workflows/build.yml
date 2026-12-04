@@ -19,21 +19,35 @@ jobs:
         with:
           python-version: "3.12"
       - name: Встановлення залежностей
+        env:
+          # Власний завантажувач PyInstaller, зібраний з вихідного коду:
+          # стандартний часто помилково потрапляє в бази антивірусів.
+          PYINSTALLER_COMPILE_BOOTLOADER: "1"
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt pyinstaller pillow
+          python -m pip install --upgrade pip wheel setuptools
+          pip install -r requirements.txt pillow
+          pip install --no-binary pyinstaller --no-cache-dir pyinstaller
       - name: Збірка
         run: pyinstaller starlink.spec --noconfirm
       - name: Перевірка збірки
         shell: pwsh
         run: |
-          $p = Start-Process "dist\Starlink Monitor.exe" -ArgumentList "--selftest" -Wait -PassThru
+          $p = Start-Process "dist\Starlink Monitor\Starlink Monitor.exe" -ArgumentList "--selftest" -Wait -PassThru
           if ($p.ExitCode -ne 0) { Write-Error "Самоперевірка не пройшла"; exit 1 }
-          Move-Item "dist\Starlink Monitor.exe" "Starlink-Monitor-Windows.exe"
+      - name: Інсталятор
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc installer.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Compress-Archive -Path "dist\Starlink Monitor" -DestinationPath "Starlink-Monitor-Windows-Portable.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: Starlink-Monitor-Windows
-          path: Starlink-Monitor-Windows.exe
+          path: |
+            Starlink-Monitor-Windows-Setup.exe
+            Starlink-Monitor-Windows-Portable.zip
 
   macos:
     name: macOS ${{ matrix.arch }} (.dmg)
@@ -92,7 +106,8 @@ jobs:
             **Завантаження:**
             - `Starlink-Monitor-macOS-Intel.dmg` — iMac / Mac з процесором Intel
             - `Starlink-Monitor-macOS-AppleSilicon.dmg` — Mac з чипом M1–M4
-            - `Starlink-Monitor-Windows.exe` — Windows 10/11
+            - `Starlink-Monitor-Windows-Setup.exe` — інсталятор для Windows 10/11 (рекомендовано)
+            - `Starlink-Monitor-Windows-Portable.zip` — Windows без встановлення: розпакуйте і запустіть `Starlink Monitor.exe`
 
             Перший запуск на Mac: права кнопка на застосунку → **Відкрити**.
             На Windows: SmartScreen → **Докладніше → Виконати однаково**.
