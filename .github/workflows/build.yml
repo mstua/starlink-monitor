@@ -12,9 +12,11 @@ jobs:
   macos:
     name: macOS (.dmg, Intel + Apple Silicon)
     runs-on: macos-15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Збірка
+        timeout-minutes: 12
         run: ./build.sh universal
       - uses: actions/upload-artifact@v4
         with:

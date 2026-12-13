@@ -21,7 +21,12 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --deep --sign - "$APP"
-"$APP/Contents/MacOS/Svitlo" --selftest
+perl -e 'alarm 60; exec @ARGV' "$APP/Contents/MacOS/Svitlo" --selftest
 mkdir -p build/dmg && cp -R "$APP" build/dmg/ && ln -s /Applications build/dmg/Applications
-hdiutil create -volname "Світло" -srcfolder build/dmg -ov -format UDZO "Svitlo-macOS.dmg"
+ok=0
+for n in 1 2 3 4 5; do
+  if hdiutil create -volname "Svitlo" -srcfolder build/dmg -ov -format UDZO "Svitlo-macOS.dmg"; then ok=1; break; fi
+  echo "hdiutil спроба $n не вдалася, повтор"; sleep 10
+done
+[ $ok = 1 ]
 ls -lh Svitlo-macOS.dmg
