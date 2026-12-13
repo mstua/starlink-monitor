@@ -4,6 +4,8 @@
   var dateRe=/(\d{1,2})\.(\d{1,2})\.(\d{4})/;
   function norm(m){return m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2)}
   function findDate(t){
+    var first=t.querySelector('tr');
+    if(first){var m0=(first.textContent||'').match(dateRe);if(m0)return norm(m0)}
     var cap=t.querySelector('caption,thead');
     if(cap){var m=(cap.textContent||'').match(dateRe);if(m)return norm(m)}
     var p=t,steps=0;
@@ -32,7 +34,9 @@
     for(var r=0;r<trs.length;r++){
       var cells=trs[r].children;
       if(cells.length<25)continue;
-      var lab=(cells[0].textContent||'').match(/(\d)\s*[.,]\s*(\d)/);
+      var lt=cells[0].textContent||'';
+      if(dateRe.test(lt))continue;
+      var lab=lt.match(/(?:^|[^\d.])(\d)\s*[.,]\s*(\d)(?![\d.])/);
       if(!lab)continue;
       var n=cells.length-1>=48?48:24,arr=[];
       for(var k=cells.length-n;k<cells.length;k++)arr.push(code(cells[k]));
