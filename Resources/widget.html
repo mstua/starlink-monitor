@@ -50,7 +50,7 @@ select{font:600 13px -apple-system,sans-serif;padding:3px 6px;border-radius:7px;
 </div>
 <script>
 window.onerror=function(m,src,l,c){var u=document.getElementById('upd');if(u){u.className='warn';u.textContent='Помилка JS: '+m+' (рядок '+l+':'+c+')'}try{window.webkit.messageHandlers.status.postMessage('⚠ '+m)}catch(e){}};
-{
+try{
 const QUEUES=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1","6.2"];
 // Резервні дані на випадок, якщо сайт недоступний (0 = немає світла, 1 = є, 2 = можливе, -1 = невідомо)
 function fromWins(w){const a=Array(24).fill(1);w.forEach(([s,e])=>{for(let h=s;h<e;h++)a[h]=0});return a}
@@ -121,7 +121,7 @@ function renderInner(){
 }
 render();
 const timer=setInterval(render,30000);
-}
+}catch(e){var u=document.getElementById('upd');u.className='warn';u.textContent='Помилка: '+(e&&e.message)+' | '+String((e&&e.stack)||'').split('\n').slice(0,2).join(' ');try{window.webkit.messageHandlers.status.postMessage('⚠ '+(e&&e.message))}catch(_){}}
 </script>
 </body>
 </html>

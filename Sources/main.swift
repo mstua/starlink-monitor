@@ -62,7 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         view.autoresizingMask = [.width, .height]
         panel.contentView = view
         if let u = Bundle.main.url(forResource: "widget", withExtension: "html") {
-            view.loadFileURL(u, allowingReadAccessTo: u.deletingLastPathComponent())
+            let html = (try? String(contentsOf: u, encoding: .utf8)) ?? "<p>widget.html не знайдено</p>"
+            view.loadHTMLString(html, baseURL: URL(string: "https://svitlo-widget.local/"))
         }
         panel.orderFrontRegardless()
     }
@@ -168,8 +169,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             return String(a.dropFirst().dropLast())
         }
         let qu = defaults.string(forKey: "queue") ?? "5.2"
-        let call = "window.setSchedule && window.setSchedule(\(q(js)), \(q(upd)), \(error.map(q) ?? "null"), \(q(qu)))"
-        view?.evaluateJavaScript(call, completionHandler: nil)
+        let call = "try{window.setSchedule && window.setSchedule(\(q(js)), \(q(upd)), \(error.map(q) ?? "null"), \(q(qu)))}catch(e){var u=document.getElementById('upd');u.className='warn';u.textContent='Помилка оновлення: '+e.message}; 0"
+        view?.evaluateJavaScript(call) { [weak self] _, err in
+            if let err = err {
+                let msg = (err as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String ?? err.localizedDescription
+                self?.view.evaluateJavaScript("document.getElementById('upd').textContent = \(q("Swift: " + msg))", completionHandler: nil)
+            }
+        }
     }
 
     // MARK: повідомлення від віджета
