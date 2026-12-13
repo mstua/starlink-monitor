@@ -1,0 +1,33 @@
+name: Збірка віджета Світло
+
+on:
+  push:
+    branches: [svitlo-widget, main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS (.dmg, Intel + Apple Silicon)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Збірка
+        run: ./build.sh universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Svitlo-macOS
+          path: Svitlo-macOS.dmg
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: svitlo-v1.0.${{ github.run_number }}
+          name: Світло (віджет) 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: false
+          body: |
+            Віджет графіка відключень світла — Гайсинський район, дані з svitlo.live.
+            `Svitlo-macOS.dmg` — для будь-якого Mac (Intel і Apple Silicon), macOS 11+.
+            Перший запуск: права кнопка на застосунку → **Відкрити**.
+          files: Svitlo-macOS.dmg
