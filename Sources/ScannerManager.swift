@@ -37,7 +37,7 @@ final class ScannerManager: NSObject, ObservableObject, ICDeviceBrowserDelegate,
             | ICDeviceLocationTypeMask.local.rawValue
             | ICDeviceLocationTypeMask.shared.rawValue
             | ICDeviceLocationTypeMask.bonjour.rawValue
-        browser.browsedDeviceTypeMask = ICDeviceTypeMask(rawValue: mask)
+        browser.browsedDeviceTypeMask = ICDeviceTypeMask(rawValue: mask) ?? .scanner
         startSearch()
         NotificationCenter.default.addObserver(self, selector: #selector(appWillQuit),
                                                name: NSApplication.willTerminateNotification, object: nil)
