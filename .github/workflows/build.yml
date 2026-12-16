@@ -1,0 +1,35 @@
+name: Збірка Сканер (macOS)
+
+on:
+  push:
+    branches: [scanner-app]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS (.dmg, Intel + Apple Silicon)
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Збірка
+        timeout-minutes: 15
+        run: ./build.sh universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Skaner-macOS
+          path: Skaner-macOS.dmg
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: skaner-v1.0.${{ github.run_number }}
+          name: Сканер 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: false
+          body: |
+            Утиліта для сканування на Mac: документ (PDF, кілька сторінок) або зображення (JPEG/PNG), колір / сірий / чорно-білий, 150–600 DPI, вибір папки (за замовчуванням — Робочий стіл).
+            `Skaner-macOS.dmg` — для будь-якого Mac (Intel і Apple Silicon), macOS 11+.
+            Перший запуск: права кнопка на «Сканер» → **Відкрити**.
+          files: Skaner-macOS.dmg

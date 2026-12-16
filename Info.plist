@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>Сканер</string>
+  <key>CFBundleDisplayName</key><string>Сканер</string>
+  <key>CFBundleIdentifier</key><string>ua.mstua.skaner</string>
+  <key>CFBundleExecutable</key><string>Skaner</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>1.0</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleDevelopmentRegion</key><string>uk</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSCameraUsageDescription</key><string>Доступ потрібен для роботи зі сканером.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Скани зберігаються на Робочий стіл.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Скани можна зберігати в папку Документи.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Скани можна зберігати в папку Завантаження.</string>
+</dict></plist>
