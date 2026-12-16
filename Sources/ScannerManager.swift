@@ -24,6 +24,7 @@ final class ScannerManager: NSObject, ObservableObject, ICDeviceBrowserDelegate,
     private var docName = ""
     private var actualDPI = 300
     private var scannedFiles: [URL] = []
+    private var retries = 0
     private var readyWork: DispatchWorkItem?
     private var selectWork: DispatchWorkItem?
     private let tempDir: URL
@@ -132,6 +133,7 @@ final class ScannerManager: NSObject, ObservableObject, ICDeviceBrowserDelegate,
         self.baseName = name
         busy = true
         scannedFiles = []
+        retries = 0
         active = s
         s.delegate = self
         if s.hasOpenSession {
@@ -219,7 +221,16 @@ final class ScannerManager: NSObject, ObservableObject, ICDeviceBrowserDelegate,
             scannedFiles = found.filter { $0.lastPathComponent.hasPrefix(docName) }
         }
         if scannedFiles.isEmpty {
-            fail(error.map { "Помилка сканування: \($0.localizedDescription)" } ?? "Сканер не передав зображення")
+            // після ввімкнення принтер часто ще «прогрівається» — пробуємо ще раз сам
+            if retries < 1, let s = active {
+                retries += 1
+                stage = .selecting
+                setStatus("Сканер ще не готовий — повторна спроба…")
+                DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.selectUnit(s) }
+                return
+            }
+            let code = (error as NSError?).map { " (код \($0.code))" } ?? ""
+            fail(error.map { "Помилка сканування: \($0.localizedDescription)\(code). Спробуйте ще раз." } ?? "Сканер не передав зображення. Спробуйте ще раз.")
             return
         }
         process()
