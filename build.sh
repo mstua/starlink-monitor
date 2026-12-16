@@ -1,6 +1,7 @@
 #!/bin/bash
 # Збирає Сканер.app і DMG (на macOS). Використання: ./build.sh [x86_64|arm64|universal]
 set -euo pipefail
+trap 'echo "::error::Збій у рядку $LINENO: $BASH_COMMAND"' ERR
 ARCH="${1:-universal}"
 APP="build/Сканер.app"
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -9,7 +10,10 @@ build_one(){
   xcrun -sdk macosx swiftc -O -parse-as-library -target "$1-apple-macos11.0" Sources/*.swift -o "build/Skaner-$1" 2>&1 \
     | tee "build/swiftc-$1.log" \
     | sed -E 's#^(/[^:]+):([0-9]+):([0-9]+): error: (.*)$#::error file=\1,line=\2,col=\3::\4#'
-  [ -f "build/Skaner-$1" ]
+  if [ ! -f "build/Skaner-$1" ]; then
+    grep -E "error|Error" "build/swiftc-$1.log" | head -20 | while IFS= read -r l; do echo "::error::$l"; done
+    return 1
+  fi
 }
 if [ "$ARCH" = universal ]; then
   build_one x86_64; build_one arm64
@@ -26,7 +30,9 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --deep --sign - "$APP"
-perl -e 'alarm 60; exec @ARGV' "$APP/Contents/MacOS/Skaner" --selftest
+perl -e 'alarm 60; exec @ARGV' "$APP/Contents/MacOS/Skaner" --selftest > build/selftest.log 2>&1 || st=$?
+while IFS= read -r l; do echo "::notice::selftest: $l"; done < build/selftest.log
+[ "${st:-0}" = 0 ]
 mkdir -p build/dmg && cp -R "$APP" build/dmg/ && ln -s /Applications build/dmg/Applications
 ok=0
 for n in 1 2 3 4 5; do
